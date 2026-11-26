@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSYCmat – Jackpot edice</title>
+<style>
+  :root{
+    --gold1:#fff3b0; --gold2:#ffd700; --gold3:#b8860b; --gold4:#7a5200;
+    --red:#b3122b; --red2:#5c0010;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 0%, #4a0a5e 0%, #1a0626 55%, #080010 100%);
+    color:#fff; min-height:100vh; overflow-x:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:20px 12px 40px;
+  }
+  body::before{ /* floating sparkles */
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background-image:
+      radial-gradient(2px 2px at 20% 30%, #fff8 50%, transparent 51%),
+      radial-gradient(2px 2px at 70% 20%, #ffd70099 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 40% 80%, #fff7 50%, transparent 51%),
+      radial-gradient(2px 2px at 85% 65%, #ffd70088 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 10% 70%, #fff6 50%, transparent 51%);
+    animation:twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.35}to{opacity:1}}
+
+  .machine-wrap{position:relative; display:flex; align-items:center; gap:0; z-index:1}
+
+  /* ---------- Cabinet ---------- */
+  .machine{
+    position:relative; width:min(720px,94vw);
+    padding:22px 22px 26px;
+    border-radius:34px 34px 20px 20px;
+    background:linear-gradient(160deg,#e8222f 0%,var(--red) 30%,var(--red2) 100%);
+    border:6px solid transparent;
+    background-clip:padding-box;
+    box-shadow:
+      0 0 0 6px #ffd700,
+      0 0 0 10px #7a5200,
+      0 0 60px 8px rgba(255,200,0,.35),
+      0 30px 60px rgba(0,0,0,.7),
+      inset 0 0 40px rgba(0,0,0,.45);
+  }
+
+  /* marquee bulbs */
+  .bulbs{position:absolute; inset:-3px; border-radius:inherit; pointer-events:none}
+  .bulb{
+    position:absolute; width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,#ffd700 55%,#a87400);
+    box-shadow:0 0 10px 3px rgba(255,215,0,.9);
+    transform:translate(-50%,-50%);
+    animation:bulb 1s steps(1) infinite;
+  }
+  .bulb.b{animation-delay:.5s}
+  @keyframes bulb{
+    0%{opacity:1;filter:none}
+    50%{opacity:.25;filter:grayscale(.7);box-shadow:none}
+  }
+  .machine.win .bulb{animation-duration:.18s}
+
+  /* title sign */
+  .sign{
+    text-align:center; margin:4px auto 18px; padding:10px 18px 12px;
+    border-radius:18px;
+    background:linear-gradient(#2b0033,#12001a);
+    border:3px solid var(--gold2);
+    box-shadow:0 0 22px rgba(255,215,0,.55), inset 0 0 18px rgba(255,0,150,.35);
+  }
+  .sign h1{
+    font-family:Impact,"Arial Black",sans-serif; letter-spacing:6px;
+    font-size:clamp(34px,8vw,64px); line-height:1;
+    background:linear-gradient(#fffbd0 0%,#ffd700 45%,#c88a00 55%,#ffe27a 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 10px rgba(255,200,0,.8)) drop-shadow(0 3px 0 #5b3a00);
+  }
+  .sign p{
+    margin-top:6px; font-size:clamp(12px,2.6vw,16px); letter-spacing:7px; text-transform:uppercase;
+    color:#ff4fd8; text-shadow:0 0 6px #ff4fd8,0 0 16px #ff00b8;
+    animation:neon 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes neon{0%,18%,22%,100%{opacity:1}20%{opacity:.55}60%{opacity:.85}}
+
+  /* reel frame */
+  .reel-frame{
+    position:relative; padding:14px; border-radius:20px;
+    background:linear-gradient(145deg,#fff3b0,#ffd700 25%,#a87400 55%,#ffe27a 80%,#8a5d00);
+    box-shadow:0 6px 14px rgba(0,0,0,.6), inset 0 0 6px rgba(255,255,255,.7);
+  }
+  .reels{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:10px;
+    background:#0b0510; border-radius:12px;
+    box-shadow:inset 0 0 25px #000, inset 0 0 6px #000;
+  }
+  .reel{
+    position:relative; height:var(--H,96px); overflow:hidden; border-radius:8px;
+    background:linear-gradient(#cfcfcf 0%,#fff 18%,#fff 82%,#bdbdbd 100%);
+    box-shadow:inset 0 0 14px rgba(0,0,0,.75);
+  }
+  .reel::after{ /* glass shading */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      linear-gradient(to bottom,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 72%,rgba(0,0,0,.55) 100%),
+      linear-gradient(115deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 35%);
+  }
+  .strip{will-change:transform}
+  .item{
+    height:var(--H,96px); display:flex; align-items:center; justify-content:center;
+    padding:0 6px; text-align:center; white-space:nowrap;
+    font-family:Impact,"Arial Black",sans-serif; font-size:clamp(15px,3.8vw,28px);
+    color:#8b0018; text-shadow:0 1px 0 #fff, 0 -1px 0 #0003;
+    letter-spacing:.5px; overflow:hidden;
+  }
+  .item.alt{color:#24104d}
+  .spinning .item{filter:blur(1.6px)}
+
+  /* payline */
+  .payline{
+    position:absolute; left:6px; right:6px; top:50%; height:3px; transform:translateY(-50%);
+    background:linear-gradient(90deg,transparent,#ff2a2a 12%,#ff2a2a 88%,transparent);
+    box-shadow:0 0 10px #ff2a2a; opacity:.85; pointer-events:none; z-index:3;
+  }
+  .arrow{position:absolute; top:50%; transform:translateY(-50%); width:0;height:0; z-index:4;
+    border-top:12px solid transparent; border-bottom:12px solid transparent; filter:drop-shadow(0 0 4px #000)}
+  .arrow.l{left:-2px; border-left:16px solid #ff2a2a}
+  .arrow.r{right:-2px; border-right:16px solid #ff2a2a}
+
+  /* control panel */
+  .panel{
+    margin-top:18px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 16px; border-radius:16px;
+    background:linear-gradient(#2a2a2e,#101013);
+    border:3px solid #6c6c75;
+    box-shadow:inset 0 0 16px #000, 0 3px 0 #000;
+  }
+  .display{
+    flex:1; text-align:center; padding:8px 10px; border-radius:8px;
+    font-family:"Courier New",monospace; font-weight:bold; letter-spacing:3px;
+    font-size:clamp(14px,3.4vw,22px);
+    background:#150000; color:#ff3b2f; text-shadow:0 0 8px #ff1a00;
+    border:2px inset #444; min-height:44px; display:flex; align-items:center; justify-content:center;
+  }
+  .btn{
+    cursor:pointer; border:none; user-select:none; -webkit-tap-highlight-color:transparent;
+    font-family:Impact,"Arial Black",sans-serif; letter-spacing:3px;
+  }
+  .spin{
+    width:clamp(96px,22vw,130px); height:clamp(96px,22vw,130px); border-radius:50%;
+    font-size:clamp(20px,5vw,30px); color:#fff;
+    background:radial-gradient(circle at 35% 28%,#8dff9a,#10c93a 45%,#07751f 100%);
+    box-shadow:0 8px 0 #04501a, 0 12px 18px rgba(0,0,0,.7), 0 0 20px rgba(60,255,100,.6), inset 0 -6px 12px rgba(0,0,0,.3);
+    text-shadow:0 2px 0 #04501a;
+    transition:transform .08s, box-shadow .08s, filter .2s;
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  .spin:active:not(:disabled){transform:translateY(6px); box-shadow:0 2px 0 #04501a,0 4px 8px rgba(0,0,0,.7)}
+  .spin:disabled{filter:grayscale(.8) brightness(.6); animation:none; cursor:default}
+  @keyframes pulse{50%{box-shadow:0 8px 0 #04501a, 0 12px 18px rgba(0,0,0,.7), 0 0 38px rgba(90,255,130,.95), inset 0 -6px 12px rgba(0,0,0,.3)}}
+
+  .label-box{
+    width:clamp(70px,16vw,110px); text-align:center; font-size:11px; letter-spacing:2px; color:#ffd700;
+    text-transform:uppercase; text-shadow:0 0 6px #ffb300;
+  }
+  .label-box b{display:block; font-size:clamp(18px,4vw,26px); letter-spacing:1px; margin-top:2px; color:#fff}
+
+  /* lever */
+  .lever{
+    position:relative; width:46px; height:230px; margin-left:-6px; z-index:0; cursor:pointer;
+    align-self:center; touch-action:manipulation;
+  }
+  .lever .base{
+    position:absolute; left:0; top:80px; width:26px; height:70px; border-radius:0 10px 10px 0;
+    background:linear-gradient(90deg,#555,#bbb,#444);
+    box-shadow:0 0 0 3px #222;
+  }
+  .lever .arm{
+    position:absolute; left:18px; bottom:calc(50% - 6px); width:12px; height:100px; transform-origin:50% 100%;
+    background:linear-gradient(90deg,#777,#fff,#666); border-radius:6px;
+    transition:transform .18s ease-in;
+    box-shadow:0 0 0 2px #222;
+  }
+  .lever .ball{
+    position:absolute; left:50%; top:-20px; width:36px; height:36px; margin-left:-18px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff9a9a,#e00 55%,#600);
+    box-shadow:0 4px 8px rgba(0,0,0,.6), 0 0 12px rgba(255,0,0,.6);
+  }
+  .lever.pulled .arm{transform:scaleY(-0.55) translateY(0)}
+  .lever.pulled .arm{transform:translateY(95px) scaleY(.35)}
+  .lever.pulled .ball{}
+
+  .tray{
+    margin:16px auto 0; width:60%; height:20px; border-radius:6px 6px 14px 14px;
+    background:linear-gradient(#222,#000); border:3px solid #6c6c75; box-shadow:inset 0 0 14px #000;
+  }
+
+  .hint{margin-top:22px; font-size:13px; letter-spacing:1px; color:#b9a7cc; text-align:center; z-index:1}
+  .hint kbd{background:#2b1b3a; padding:2px 8px; border-radius:5px; border:1px solid #6a4a8a; color:#ffd700}
+
+  /* ---------- Winner overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(circle at center, rgba(70,10,90,.78), rgba(0,0,0,.92));
+    opacity:0; pointer-events:none; transition:opacity .35s; padding:20px; text-align:center;
+  }
+  .overlay.show{opacity:1; pointer-events:auto}
+  .rays{
+    position:absolute; width:150vmax; height:150vmax; left:50%; top:50%; margin:-75vmax 0 0 -75vmax; pointer-events:none;
+    background:repeating-conic-gradient(from 0deg, rgba(255,215,0,.22) 0deg 6deg, transparent 6deg 15deg);
+    -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 60%); mask-image:radial-gradient(circle,#000 0%,transparent 60%);
+    animation:spinrays 14s linear infinite;
+  }
+  @keyframes spinrays{to{transform:rotate(360deg)}}
+
+  .bigwin{
+    position:relative; font-family:Impact,"Arial Black",sans-serif; letter-spacing:4px;
+    font-size:clamp(54px,15vw,150px); line-height:1; margin-bottom:26px;
+    background:linear-gradient(#ffffe0 0%,#ffe45e 35%,#ffb300 52%,#fff2a0 75%,#ffcc33 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 14px #ffd700) drop-shadow(0 0 40px #ff9d00) drop-shadow(0 6px 0 #6b4300);
+    transform:scale(0); opacity:0;
+  }
+  .overlay.show .bigwin{animation:pop .7s .15s cubic-bezier(.2,1.6,.4,1) forwards, glow 1.2s 1s ease-in-out infinite alternate}
+  @keyframes pop{to{transform:scale(1);opacity:1}}
+  @keyframes glow{
+    from{filter:drop-shadow(0 0 10px #ffd700) drop-shadow(0 0 26px #ff9d00) drop-shadow(0 6px 0 #6b4300)}
+    to{filter:drop-shadow(0 0 26px #fff3a0) drop-shadow(0 0 70px #ffb300) drop-shadow(0 6px 0 #6b4300)}
+  }
+
+  .winner-card{
+    position:relative; padding:10px; border-radius:26px;
+    background:linear-gradient(145deg,#fff3b0,#ffd700 25%,#a87400 55%,#ffe27a 80%,#8a5d00);
+    box-shadow:0 0 50px rgba(255,215,0,.8), 0 20px 40px rgba(0,0,0,.7);
+    transform:scale(0) rotate(-8deg); opacity:0;
+  }
+  .overlay.show .winner-card{animation:cardin .75s .45s cubic-bezier(.2,1.5,.4,1) forwards, float 2.4s 1.3s ease-in-out infinite}
+  @keyframes cardin{to{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.03)}}
+  .winner-inner{
+    padding:clamp(18px,4vw,34px) clamp(26px,7vw,80px); border-radius:18px;
+    background:linear-gradient(#2b0033,#10001a);
+    border:3px solid #fff3b0;
+    box-shadow:inset 0 0 30px rgba(255,200,0,.35);
+  }
+  .winner-inner small{display:block; font-size:clamp(11px,2.6vw,16px); letter-spacing:6px; color:#ff4fd8; text-shadow:0 0 8px #ff00b8; margin-bottom:8px}
+  .winner-name{
+    font-family:Impact,"Arial Black",sans-serif; font-size:clamp(38px,11vw,110px); line-height:1.05; letter-spacing:2px;
+    background:linear-gradient(#fff 0%,#ffe27a 50%,#ffb300 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 12px rgba(255,200,0,.8));
+    word-break:break-word;
+  }
+  .again{
+    position:relative; margin-top:34px; padding:14px 40px; border-radius:40px; font-size:clamp(16px,4vw,22px); color:#3a2500;
+    background:linear-gradient(#fff3b0,#ffd700 50%,#c88a00);
+    box-shadow:0 6px 0 #6b4300, 0 10px 18px rgba(0,0,0,.6), 0 0 18px rgba(255,215,0,.6);
+    transition:transform .08s, box-shadow .08s; opacity:0;
+  }
+  .overlay.show .again{animation:fade .5s 1.4s forwards}
+  @keyframes fade{to{opacity:1}}
+  .again:active{transform:translateY(5px); box-shadow:0 1px 0 #6b4300}
+
+  canvas#fx{position:fixed; inset:0; z-index:60; pointer-events:none}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01s !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="machine-wrap">
+  <div class="machine" id="machine">
+    <div class="bulbs" id="bulbs"></div>
+
+    <div class="sign">
+      <h1>OSYCmat</h1>
+      <p>★ Jackpot edice ★</p>
+    </div>
+
+    <div class="reel-frame">
+      <div class="reels" id="reels">
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="payline"></div>
+        <div class="arrow l"></div><div class="arrow r"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="label-box">Kredit<b id="credit">∞</b></div>
+      <div class="display" id="display">ZATOČ SI!</div>
+      <button class="btn spin" id="spin">SPIN</button>
+    </div>
+    <div class="tray"></div>
+  </div>
+
+  <div class="lever" id="lever" title="Zatáhni!">
+    <div class="base"></div>
+    <div class="arm"><div class="ball"></div></div>
+  </div>
+</div>
+
+<p class="hint">Klikni na <b style="color:#4dff7a">SPIN</b>, zatáhni za páku nebo stiskni <kbd>MEZERNÍK</kbd></p>
+
+<div class="overlay" id="overlay">
+  <div class="rays"></div>
+  <div class="bigwin">Big Win!</div>
+  <div class="winner-card">
+    <div class="winner-inner">
+      <small>★ VÝHERCE ★</small>
+      <div class="winner-name" id="winnerName"></div>
+    </div>
+  </div>
+  <button class="btn again" id="again">ZNOVU</button>
+</div>
+
+<canvas id="fx"></canvas>
+
+<script>
+/* ============================================================
+   ✏️  SEZNAM JMEN – sem si napiš vlastní (jedno jméno = jeden řádek v poli)
+   ============================================================ */
+const NAMES = [
+  "Kubín",
+  "Böthig",
+  "Fritzová",
+  "Ivasenko",
+  "Ballonmierna",
+  "Marková",
+  "Silent Storm",
+  "Young King",
+  "Rašovský",
+  "Koneček",
+  "Abu",
+  "Horniaček",
+  "Krajíček"
+];
+/* ============================================================ */
+
+const $ = s => document.querySelector(s);
+const reels = [...document.querySelectorAll('.reel')];
+const strips = reels.map(r => r.querySelector('.strip'));
+const spinBtn = $('#spin'), lever = $('#lever'), display = $('#display');
+const overlay = $('#overlay'), machine = $('#machine');
+let spinning = false;
+let H = 96;
+
+/* ---------- marquee bulbs around the cabinet ---------- */
+function buildBulbs(){
+  const box = $('#bulbs'); box.innerHTML = '';
+  const w = machine.offsetWidth, h = machine.offsetHeight, gap = 34;
+  const pts = [];
+  for(let x=gap/2; x<w; x+=gap) pts.push([x,0],[x,h]);
+  for(let y=gap; y<h-gap/2; y+=gap) pts.push([0,y],[w,y]);
+  pts.forEach(([x,y],i)=>{
+    const b = document.createElement('div');
+    b.className = 'bulb' + (i%2 ? ' b':'');
+    b.style.left = x+'px'; b.style.top = y+'px';
+    box.appendChild(b);
+  });
+}
+
+function measure(){
+  H = reels[0].offsetHeight;
+}
+
+/* ---------- helpers ---------- */
+const rand = n => Math.floor(Math.random()*n);
+const pick = () => NAMES[rand(NAMES.length)];
+function makeItem(name, i){
+  const d = document.createElement('div');
+  d.className = 'item' + (i%2 ? ' alt':'');
+  d.textContent = name;
+  return d;
+}
+function setStrip(strip, list){
+  strip.innerHTML = '';
+  list.forEach((n,i)=>strip.appendChild(makeItem(n,i)));
+}
+function initReels(){
+  strips.forEach(s=>{
+    s.style.transition='none'; s.style.transform='translateY(0)';
+    setStrip(s,[pick(),pick(),pick()]);
+  });
+}
+
+/* ---------- audio (WebAudio, no files needed) ---------- */
+let ac;
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state==='suspended') ac.resume(); return ac; }
+function beep(freq, dur=.08, type='square', vol=.05, when=0){
+  const c = audio(); if(!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type=type; o.frequency.value=freq;
+  const t = c.currentTime + when;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+.02);
+}
+let tickTimer;
+function startTicks(ms){
+  const t0 = performance.now();
+  (function loop(){
+    const p = (performance.now()-t0)/ms;
+    if(p>=1) return;
+    beep(300+Math.random()*120, .03, 'square', .025);
+    tickTimer = setTimeout(loop, 55 + p*p*200);
+  })();
+}
+function stopSound(i){ beep(180,.14,'sawtooth',.07); beep(90,.2,'square',.06,.02); }
+function fanfare(){
+  const seq = [523,659,784,1046,784,1046,1318];
+  seq.forEach((f,i)=>beep(f,.22,'triangle',.09,i*.11));
+  for(let i=0;i<14;i++) beep(1800+Math.random()*1800,.06,'sine',.04,.5+i*.07); // coins
+}
+
+/* ---------- spin ---------- */
+function spin(){
+  if(spinning) return;
+  spinning = true;
+  audio();
+  spinBtn.disabled = true;
+  display.textContent = 'TOČÍ SE…';
+  lever.classList.add('pulled');
+  setTimeout(()=>lever.classList.remove('pulled'), 350);
+
+  const winner = pick();
+  const durations = [2400, 3300, 4300];
+  startTicks(durations[2]);
+  reels.forEach(r=>r.classList.add('spinning'));
+
+  strips.forEach((strip, i)=>{
+    const prev = strip.children[0] ? strip.children[0].textContent : pick();
+    const count = 26 + i*10;
+    const list = [prev];
+    for(let k=0;k<count;k++) list.push(pick());
+    list.push(winner);
+    // keep one extra row after winner so nothing looks empty
+    setStrip(strip, list);
+    strip.style.transition='none';
+    strip.style.transform='translateY(0)';
+    void strip.offsetHeight;
+    strip.style.transition = `transform ${durations[i]}ms cubic-bezier(.12,.62,.16,1)`;
+    strip.style.transform = `translateY(${-(list.length-1)*H}px)`;
+    setTimeout(()=>{
+      reels[i].classList.remove('spinning');
+      stopSound(i);
+    }, durations[i]);
+  });
+
+  setTimeout(()=>win(winner), durations[2]+500);
+}
+
+function win(name){
+  machine.classList.add('win');
+  display.textContent = '★ JACKPOT ★';
+  $('#winnerName').textContent = name;
+  overlay.classList.add('show');
+  fanfare();
+  confetti();
+}
+
+function reset(){
+  overlay.classList.remove('show');
+  machine.classList.remove('win');
+  display.textContent = 'ZATOČ SI!';
+  stopConfetti();
+  // collapse strips so next spin starts on the winner
+  strips.forEach(s=>{
+    const last = s.children[s.children.length-1].textContent;
+    s.style.transition='none'; s.style.transform='translateY(0)';
+    setStrip(s,[last,pick(),pick()]);
+  });
+  spinning = false;
+  spinBtn.disabled = false;
+}
+
+/* ---------- confetti + coins ---------- */
+const cv = $('#fx'), cx = cv.getContext('2d');
+let parts = [], raf = null;
+function fit(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+const COLORS = ['#ffd700','#fff3b0','#ff4fd8','#4dff7a','#4db8ff','#ff3b2f'];
+function confetti(){
+  stopConfetti();
+  const W = innerWidth;
+  for(let i=0;i<220;i++){
+    const coin = Math.random()<.35;
+    parts.push({
+      x:Math.random()*W, y:-20-Math.random()*innerHeight*.6,
+      vx:(Math.random()-.5)*3, vy:2+Math.random()*4,
+      r:coin?9+Math.random()*7:4+Math.random()*5,
+      rot:Math.random()*6, vr:(Math.random()-.5)*.3,
+      c:coin?'#ffd700':COLORS[rand(COLORS.length)], coin, t:Math.random()*10
+    });
+  }
+  loop();
+  // second burst
+  setTimeout(()=>{ if(!overlay.classList.contains('show')) return;
+    for(let i=0;i<120;i++) parts.push({x:Math.random()*innerWidth,y:-10,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:4+Math.random()*5,rot:0,vr:(Math.random()-.5)*.3,c:COLORS[rand(COLORS.length)],coin:false,t:0});
+  },1500);
+}
+function loop(){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  parts.forEach(p=>{
+    p.x+=p.vx+Math.sin(p.t+=.05)*.8; p.y+=p.vy; p.rot+=p.vr;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot);
+    if(p.coin){
+      const sx = Math.abs(Math.cos(p.t*1.5));
+      cx.scale(sx,1);
+      cx.beginPath(); cx.arc(0,0,p.r,0,7); cx.fillStyle='#ffd700'; cx.fill();
+      cx.lineWidth=2; cx.strokeStyle='#b8860b'; cx.stroke();
+      cx.beginPath(); cx.arc(0,0,p.r*.55,0,7); cx.strokeStyle='#fff3b0'; cx.stroke();
+    } else {
+      cx.fillStyle=p.c; cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);
+    }
+    cx.restore();
+  });
+  parts = parts.filter(p=>p.y<innerHeight+30);
+  if(parts.length) raf = requestAnimationFrame(loop);
+  else { cx.clearRect(0,0,innerWidth,innerHeight); raf=null; }
+}
+function stopConfetti(){ parts=[]; if(raf) cancelAnimationFrame(raf); raf=null; cx.clearRect(0,0,innerWidth,innerHeight); }
+
+/* ---------- events ---------- */
+spinBtn.addEventListener('click', spin);
+lever.addEventListener('click', spin);
+$('#again').addEventListener('click', reset);
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); overlay.classList.contains('show') ? reset() : spin(); }
+  if(e.code==='Escape' && overlay.classList.contains('show')) reset();
+});
+addEventListener('resize', ()=>{ fit(); buildBulbs(); measure(); });
+
+function setup(){
+  const small = innerWidth < 520;
+  document.documentElement.style.setProperty('--H', (small?72:96)+'px');
+  fit(); measure(); initReels(); buildBulbs();
+}
+setup();
+// re-measure after fonts/layout settle
+addEventListener('load', ()=>{ measure(); buildBulbs(); });
+</script>
+</body>
+</html>
